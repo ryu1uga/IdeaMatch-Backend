@@ -48,5 +48,8 @@ assert.equal(r.status, 503); assert.deepEqual({ ...(await r.json()), timestamp: 
 assert.equal((await fetch(H)).status, 200);
 ok("BD caída → 503 { status: error, db: error }");
 
+await new Promise<void>((resolve, reject) => {
+  server.close((err) => (err ? reject(err) : resolve()));
+});
+await prisma.$disconnect();
 console.log(`Infraestructura: ${n} pruebas OK`);
-server.close(); process.exit(0);
