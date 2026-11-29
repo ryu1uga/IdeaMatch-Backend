@@ -10,6 +10,7 @@ import { equipoModule } from "./modules/equipo/equipo.routes.js";
 import { conversacionesModule } from "./modules/conversaciones/conversaciones.routes.js";
 import { notificacionesModule } from "./modules/notificaciones/notificaciones.routes.js";
 import { reportesModule } from "./modules/reportes/reportes.routes.js";
+import { contribucionesModule } from "./modules/contribuciones/contribuciones.routes.js";
 import { adminModule } from "./modules/admin/admin.routes.js";
 
 // El orden define el orden de las secciones en Swagger.
@@ -26,6 +27,7 @@ const modules = [
   conversacionesModule,
   notificacionesModule,
   reportesModule,
+  contribucionesModule,
   adminModule,
 ];
 

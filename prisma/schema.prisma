@@ -50,6 +50,7 @@ model Usuario {
   tokens              Token[]
   tokensRevocados     TokenRevocado[]
   lecturas            ConversacionLectura[]
+  contribuciones      Contribucion[]
   habilidades         UsuarioHabilidad[]
   intereses           UsuarioInteres[]
 
@@ -132,6 +133,7 @@ model Proyecto {
   postulaciones  Postulacion[]
   conversacion   Conversacion?
   entregas       EntregaProyecto[]
+  contribuciones Contribucion[]
   insigniasOtorg UsuarioInsignia[]
 
   @@index([creadorId])
@@ -338,10 +340,12 @@ model EntregaProyecto {
   colaboradorId    BigInt?  @map("colaborador_id")
   plataforma       String   @db.VarChar(20)
   url              String   @unique @db.VarChar(500)
+  secreto          String?  @db.VarChar(80) // firma de los webhooks (HU43); solo lo ve el creador
   fechaVinculacion DateTime @default(now()) @map("fecha_vinculacion") @db.Timestamptz
 
   proyecto    Proyecto @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
-  colaborador Usuario? @relation(fields: [colaboradorId], references: [id], onDelete: SetNull)
+  colaborador    Usuario?       @relation(fields: [colaboradorId], references: [id], onDelete: SetNull)
+  contribuciones Contribucion[]
 
   @@index([proyectoId])
   @@map("entrega_proyecto")
@@ -479,4 +483,32 @@ model ConversacionLectura {
   @@id([conversacionId, usuarioId])
   @@index([usuarioId])
   @@map("conversacion_lectura")
+}
+
+// -----------------------------------------------------------------------------
+// 24. Contribucion (HU41-HU43 - actividad recibida por webhook de GitHub, Figma o Trello)
+// -----------------------------------------------------------------------------
+model Contribucion {
+  id              BigInt    @id @default(autoincrement())
+  proyectoId      BigInt    @map("proyecto_id")
+  entregaId       BigInt?   @map("entrega_id") // herramienta vinculada que envió el evento
+  colaboradorId   BigInt?   @map("colaborador_id") // null si ninguna cuenta coincide
+  plataforma      String    @db.VarChar(20) // GitHub | Figma | Trello
+  resumen         String    @db.VarChar(300)
+  url             String?   @db.VarChar(500)
+  actorEmail      String?   @map("actor_email") @db.VarChar(255)
+  actorNombre     String?   @map("actor_nombre") @db.VarChar(120)
+  estado          String    @default("Pendiente") @db.VarChar(20) // Pendiente | Validada | Rechazada | No_Asociada
+  eventoExternoId String?   @map("evento_externo_id") @db.VarChar(200) // evita duplicar reenvíos
+  fechaRecepcion  DateTime  @default(now()) @map("fecha_recepcion") @db.Timestamptz
+  fechaRevision   DateTime? @map("fecha_revision") @db.Timestamptz
+
+  proyecto    Proyecto         @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+  entrega     EntregaProyecto? @relation(fields: [entregaId], references: [id], onDelete: SetNull)
+  colaborador Usuario?         @relation(fields: [colaboradorId], references: [id], onDelete: SetNull)
+
+  @@unique([proyectoId, plataforma, eventoExternoId])
+  @@index([proyectoId, estado])
+  @@index([colaboradorId, estado])
+  @@map("contribucion")
 }

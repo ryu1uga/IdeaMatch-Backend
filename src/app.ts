@@ -1,4 +1,5 @@
 import "./lib/bigint.js";
+import "./lib/raw-body.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -41,6 +42,11 @@ if (storage.driver === "local") {
 
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN === "*" ? true : env.CORS_ORIGIN.split(",") }));
+// Webhooks: se guarda el cuerpo sin procesar para comprobar la firma (HU43)
+app.use(
+  "/api/webhooks",
+  express.json({ limit: "5mb", verify: (req, _res, buf) => void ((req as express.Request).rawBody = buf) }),
+);
 app.use(express.json({ limit: "1mb" }));
 
 // Health check (Render, UptimeRobot): 200 si la API y la BD responden, 503 si la BD no responde.
